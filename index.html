@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>관능 평가 & A4 보고서 시스템</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap');
+    body { font-family: 'Noto Sans KR', sans-serif; background: #f3f4f6; -webkit-tap-highlight-color: transparent; }
+    input, select, textarea { font-size: 16px !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    @media print {
+      body { background: #fff !important; }
+      .no-print { display: none !important; }
+      .print-block { display: block !important; }
+      #report-paper { box-shadow: none !important; border: none !important; padding: 0 !important; width: 100% !important; }
+    }
+  </style>
+</head>
+<body class="text-slate-800">
+
+<!-- 상단 헤더 -->
+<header class="no-print bg-slate-900 text-white sticky top-0 z-30 shadow">
+  <div class="max-w-4xl mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <span class="bg-amber-500 text-slate-950 text-[11px] font-bold px-2 py-0.5 rounded">TRIAL</span>
+      <h1 class="font-bold text-sm sm:text-base">증류소 관능평가 시스템</h1>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="loadAllData()" class="bg-slate-700 text-xs px-2.5 py-1.5 rounded">새로고침</button>
+      <select id="user-select" onchange="onUserChange()" class="bg-slate-800 border border-slate-600 text-white text-xs rounded px-2 py-1">
+        <option value="김재영|ADMIN">김재영 (관리자)</option>
+        <option value="이연구원|PANEL">이연구원 (패널)</option>
+        <option value="박연구원|PANEL">박연구원 (패널)</option>
+        <option value="본부장님|VIP">본부장님 (VIP)</option>
+      </select>
+    </div>
+  </div>
+  <nav class="max-w-4xl mx-auto px-3 flex border-t border-slate-800 text-xs sm:text-sm">
+    <button onclick="switchTab('input')" id="tab-input" class="flex-1 py-2.5 font-semibold border-b-2 border-amber-400 text-amber-400">1. 평가 입력</button>
+    <button onclick="switchTab('admin')" id="tab-admin" class="flex-1 py-2.5 font-semibold border-b-2 border-transparent text-slate-400">2. 세션 관리</button>
+    <button onclick="switchTab('report')" id="tab-report" class="flex-1 py-2.5 font-semibold border-b-2 border-transparent text-slate-400">3. A4 보고서</button>
+  </nav>
+</header>
+
+<div id="loading-bar" class="no-print hidden bg-amber-500 text-slate-950 text-center text-xs font-bold py-1">구글 시트 데이터 동기화 중...</div>
+
+<main class="max-w-4xl mx-auto p-3 sm:p-5">
+
+  <!-- ==================== 1. 평가 입력 ==================== -->
+  <section id="view-input" class="space-y-4">
+    <div id="proxy-box" class="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-center justify-between">
+      <div>
+        <div class="text-xs font-bold text-amber-900">🎙️ 대리 입력(인터뷰) 모드</div>
+        <div class="text-[11px] text-amber-700">본부장님 등 구두 의견 대리 등록</div>
+      </div>
+      <input type="checkbox" id="proxy-toggle" onchange="toggleProxy()" class="w-5 h-5 accent-amber-600">
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border p-4 space-y-3">
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">진행 중인 시음 세션 (OPEN 상태만 표시)</label>
+        <select id="input-session" onchange="renderInputSessionDetail()" class="w-full border rounded-lg p-2.5 bg-slate-50 font-medium"></select>
+        <div id="input-session-meta" class="mt-2 text-xs text-slate-600 bg-slate-100 p-2.5 rounded-lg"></div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">평가 패널명</label>
+          <select id="input-panel" disabled class="w-full border rounded-lg p-2.5 bg-slate-100 font-semibold">
+            <option value="김재영">김재영</option>
+            <option value="이연구원">이연구원</option>
+            <option value="박연구원">박연구원</option>
+            <option value="본부장님">본부장님</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">시스템 기록자</label>
+          <input type="text" id="input-by" readonly class="w-full border rounded-lg p-2.5 bg-slate-100 text-slate-500" value="김재영">
+        </div>
+      </div>
+    </div>
+
+    <!-- 5대 정량 항목 -->
+    <div class="bg-white rounded-xl shadow-sm border p-4 space-y-4">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h2 class="font-bold text-sm">정량 관능 프로파일 (1.0 ~ 5.0점)</h2>
+        <span class="text-[11px] text-slate-500">0.5점 단위</span>
+      </div>
+      <div id="score-buttons-area" class="space-y-4"></div>
+    </div>
+
+    <!-- 플레이버 칩 -->
+    <div class="bg-white rounded-xl shadow-sm border p-4 space-y-2.5">
+      <h2 class="font-bold text-sm">플레이버 칩 (다중 터치)</h2>
+      <div id="chip-area" class="flex flex-wrap gap-1.5"></div>
+    </div>
+
+    <!-- 결함 체크 + 1칸 자유 코멘트 -->
+    <div class="bg-white rounded-xl shadow-sm border p-4 space-y-3">
+      <div>
+        <h2 class="font-bold text-sm mb-2">결함(Off-note) 체크</h2>
+        <div id="offnote-area" class="flex flex-wrap gap-2 text-xs"></div>
+      </div>
+      <div>
+        <label class="block font-bold text-sm mb-1">자유 코멘트 (1칸 통합 · 보고서 완전 익명)</label>
+        <textarea id="input-comment" rows="2" placeholder="향·맛·여운 및 종합 느낌 입력" class="w-full border rounded-lg p-2.5"></textarea>
+      </div>
+      <button onclick="submitScore()" class="w-full bg-slate-900 text-white font-bold py-3.5 rounded-xl shadow">평가 제출하기</button>
+    </div>
+  </section>
+
+  <!-- ==================== 2. 세션 관리 (ADMIN) ==================== -->
+  <section id="view-admin" class="hidden space-y-4">
+    <div id="admin-denied" class="hidden bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl text-sm font-medium">
+      🔒 세션 오픈 및 관리는 관리자(김재영 과장)만 가능합니다.
+    </div>
+
+    <div id="admin-body" class="space-y-4">
+      <div class="bg-white rounded-xl shadow-sm border p-4 space-y-3">
+        <h2 class="font-bold text-base border-b pb-2">새 시음 세션 오픈</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">평가 트랙</label>
+            <select id="adm-track" class="w-full border rounded-lg p-2.5">
+              <option value="1. New Make Spirit">1. New Make Spirit</option>
+              <option value="2. 숙성주 모니터링" selected>2. 숙성주 모니터링</option>
+              <option value="3. 최종 블렌딩/출고 전">3. 최종 블렌딩/출고 전</option>
+              <option value="4. R&D 및 기타">4. R&D 및 기타</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">비교 대조군(Control) 연결</label>
+            <select id="adm-control" class="w-full border rounded-lg p-2.5">
+              <option value="">선택 안 함 (신규 기준점/단독 평가)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">시료 코드 (캐스크/배치번호)</label>
+            <input type="text" id="adm-code" placeholder="예: CSK-2023-045" class="w-full border rounded-lg p-2.5">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">시료명 / 실험 내용</label>
+            <input type="text" id="adm-name" placeholder="예: 버번 배럴 3년차 정기 점검" class="w-full border rounded-lg p-2.5">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">시음 조건 (가수 여부)</label>
+            <select id="adm-dilution" class="w-full border rounded-lg p-2.5">
+              <option value="원액(Cask Strength)">원액(Cask Strength)</option>
+              <option value="40% 가수 희석">40% 가수 희석</option>
+              <option value="20% 가수 희석">20% 가수 희석</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">참여 패널 배정 (전원 완료 시 보고서 자동 생성)</label>
+            <div id="adm-panels" class="flex flex-wrap gap-2 pt-1 text-xs">
+              <label class="flex items-center gap-1 bg-slate-100 px-2.5 py-1.5 rounded"><input type="checkbox" value="김재영" checked> 김재영</label>
+              <label class="flex items-center gap-1 bg-slate-100 px-2.5 py-1.5 rounded"><input type="checkbox" value="이연구원" checked> 이연구원</label>
+              <label class="flex items-center gap-1 bg-slate-100 px-2.5 py-1.5 rounded"><input type="checkbox" value="박연구원" checked> 박연구원</label>
+              <label class="flex items-center gap-1 bg-slate-100 px-2.5 py-1.5 rounded"><input type="checkbox" value="본부장님"> 본부장님</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 이화학 4대 지표 입력 -->
+        <div class="bg-slate-50 p-3 rounded-lg border space-y-2">
+          <div class="text-xs font-bold text-slate-700">이화학 & GC 핵심 지표 (선택 입력 · 보고서 상단 표기)</div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <input type="text" id="adm-abv" placeholder="ABV (예: 61.4%)" class="border rounded p-2 bg-white">
+            <input type="text" id="adm-ebc" placeholder="색도 (예: 18.5 EBC)" class="border rounded p-2 bg-white">
+            <input type="text" id="adm-ph" placeholder="pH (예: 4.15)" class="border rounded p-2 bg-white">
+            <input type="text" id="adm-gc" placeholder="GC 요약 (예: 에스터 85ppm)" class="border rounded p-2 bg-white">
+          </div>
+        </div>
+
+        <button onclick="createSession()" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl">세션 오픈하기 (OPEN)</button>
+      </div>
+
+      <!-- 세션 현황 리스트 -->
+      <div class="bg-white rounded-xl shadow-sm border p-4 space-y-2">
+        <h2 class="font-bold text-sm border-b pb-2">전체 세션 현황</h2>
+        <div id="admin-session-list" class="space-y-2 text-xs"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 3. A4 보고서 ==================== -->
+  <section id="view-report" class="hidden space-y-4">
+    <div class="no-print bg-white rounded-xl shadow-sm border p-3 flex flex-wrap items-center justify-between gap-2">
+      <select id="report-session-select" onchange="renderReport()" class="flex-1 min-w-[200px] border rounded-lg p-2 text-xs sm:text-sm font-semibold"></select>
+      <div id="report-action-area"></div>
+    </div>
+
+    <!-- A4 용지 본문 -->
+    <div id="report-paper" class="bg-white rounded-xl shadow border p-5 sm:p-8 space-y-6">
+      <div class="border-b-2 border-slate-900 pb-3 flex flex-wrap justify-between items-end gap-2">
+        <div>
+          <div id="rep-track" class="text-xs font-bold text-amber-700 uppercase"></div>
+          <h2 id="rep-title" class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">관능 평가 결과 보고서</h2>
+        </div>
+        <div class="text-right text-xs text-slate-500">
+          <div id="rep-id"></div>
+          <div id="rep-date"></div>
+        </div>
+      </div>
+
+      <!-- 이화학 4대 지표 카드 -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-slate-50 p-3 rounded-lg border text-xs">
+        <div><span class="text-slate-500 block">알코올 (ABV)</span><strong id="rep-abv" class="text-sm">-</strong></div>
+        <div><span class="text-slate-500 block">색도 (EBC)</span><strong id="rep-ebc" class="text-sm">-</strong></div>
+        <div><span class="text-slate-500 block">산도 (pH)</span><strong id="rep-ph" class="text-sm">-</strong></div>
+        <div><span class="text-slate-500 block">GC 핵심 지표</span><strong id="rep-gc" class="text-sm">-</strong></div>
+      </div>
+
+      <!-- 방사형 차트 + 정량 점수표 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+        <div class="max-w-[300px] mx-auto w-full">
+          <canvas id="radarChart"></canvas>
+        </div>
+        <div>
+          <h3 class="text-xs font-bold text-slate-700 mb-2">정량 항목별 평균 점수 (5.0 만점)</h3>
+          <table class="w-full text-xs border-collapse border border-slate-300">
+            <thead class="bg-slate-100">
+              <tr>
+                <th class="border border-slate-300 p-2 text-left">평가 항목</th>
+                <th id="th-ctrl" class="border border-slate-300 p-2 text-center hidden">대조군</th>
+                <th class="border border-slate-300 p-2 text-center">평가 평균</th>
+                <th id="th-diff" class="border border-slate-300 p-2 text-center hidden">변화량</th>
+              </tr>
+            </thead>
+            <tbody id="rep-score-tbody" class="tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 플레이버 빈도 & 결함 요약 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="border rounded-lg p-3">
+          <div class="font-bold text-slate-700 mb-1.5">주요 검출 플레이버 (빈도순)</div>
+          <div id="rep-flavors" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div class="border rounded-lg p-3">
+          <div class="font-bold text-slate-700 mb-1.5">결함(Off-note) 체크 결과</div>
+          <div id="rep-offnotes" class="text-slate-600"></div>
+        </div>
+      </div>
+
+      <!-- 완전 익명 통합 코멘트 풀 -->
+      <div class="border rounded-lg p-4 bg-slate-50/60">
+        <h3 id="rep-comment-header" class="text-xs font-bold text-slate-800 mb-2">💬 패널 주요 관능 의견 (완전 익명 통합)</h3>
+        <ul id="rep-comments" class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-slate-700"></ul>
+      </div>
+
+      <!-- 최종 판정 및 종합 결론 (관리자만 편집 가능) -->
+      <div class="border-t-2 border-slate-800 pt-4 space-y-2 text-xs">
+        <div class="font-bold text-slate-800">연구원 최종 판정 및 종합 결론</div>
+        <div id="rep-decision-box"></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  // ★★★ Google Apps Script 웹 앱 URL ★★★
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzkgRjtV8oldCBf21Hj2H1fGvm7StCcjSoiAE3gqZDHgkFoXg-w9cDb5Aad_nSVcp8/exec";
+
+  const METRICS = [
+    { key: "S1_Fruity", label: "1. 화사함 / 에스터" },
+    { key: "S2_Wood_Malt", label: "2. 오크 / 몰트 풍미" },
+    { key: "S3_Body", label: "3. 바디감 / 질감" },
+    { key: "S4_Smooth", label: "4. 부드러움 (순함)" },
+    { key: "S5_Overall", label: "5. 종합 완성도" }
+  ];
+
+  const FLAVORS = [
+    "청사과", "배", "시트러스", "열대과일", "건포도/자두", "꽃향",
+    "맥아/보리", "비스킷", "꿀", "바닐라", "카라멜", "초콜릿",
+    "구운 오크", "코코넛", "정향/계피", "후추", "견과류", "피트/스모키"
+  ];
+
+  const OFF_NOTES = [
+    "아세톤/솔벤트(Head)", "유황/달걀(Sulfur)", "젖은 골판지(Musty)",
+    "과도한 떫은맛(Tannin)", "눅눅함/치즈(Tail)"
+  ];
+
+  let state = {
+    user: "김재영",
+    role: "ADMIN",
+    sessions: [],
+    scores: [],
+    selectedScores: { S1_Fruity: 3.0, S2_Wood_Malt: 3.0, S3_Body: 3.0, S4_Smooth: 3.0, S5_Overall: 3.0 },
+    selectedChips: new Set(),
+    selectedOffNotes: new Set(),
+    chartInstance: null
+  };
+
+  // 초기 UI 렌더링
+  window.onload = () => {
+    renderScoreButtons();
+    renderChipsAndOffNotes();
+    onUserChange();
+    if (SCRIPT_URL.startsWith("http")) {
+      loadAllData();
+    } else {
+      alert("상단 SCRIPT_URL에 배포된 Google Apps Script 웹 앱 URL을 입력해 주세요.");
+    }
+  };
+
+  function toggleLoading(show) {
+    document.getElementById("loading-bar").classList.toggle("hidden", !show);
+  }
+
+  async function loadAllData() {
+    toggleLoading(true);
+    try {
+      const res = await fetch(`${SCRIPT_URL}?action=getInitData`);
+      const data = await res.json();
+      if (data.status === "ok") {
+        state.sessions = data.sessions || [];
+        state.scores = data.scores || [];
+        refreshAllViews();
+      }
+    } catch (e) {
+      console.error(e);
+      alert("데이터 불러오기 실패: Apps Script 배포 권한을 확인해 주세요.");
+    } finally {
+      toggleLoading(false);
+    }
+  }
+
+  function refreshAllViews() {
+    populateOpenSessions();
+    populateAdminLists();
+    populateReportSelect();
+    renderReport();
+  }
+
+  function switchTab(tab) {
+    ["input", "admin", "report"].forEach(t => {
+      document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
+      const btn = document.getElementById(`tab-${t}`);
+      btn.classList.toggle("border-amber-400", t === tab);
+      btn.classList.toggle("text-amber-400", t === tab);
+      btn.classList.toggle("border-transparent", t !== tab);
+      btn.classList.toggle("text-slate-400", t !== tab);
+    });
+    if (tab === "report") renderReport();
+  }
+
+  function onUserChange() {
+    const [name, role] = document.getElementById("user-select").value.split("|");
+    state.user = name;
+    state.role = role;
+
+    document.getElementById("input-by").value = name;
+    document.getElementById("proxy-box").classList.toggle("hidden", role !== "ADMIN");
+    document.getElementById("proxy-toggle").checked = false;
+
+    const panelSel = document.getElementById("input-panel");
+    panelSel.value = name;
+    panelSel.disabled = true;
+    panelSel.classList.add("bg-slate-100");
+
+    document.getElementById("admin-denied").classList.toggle("hidden", role === "ADMIN");
+    document.getElementById("admin-body").classList.toggle("hidden", role !== "ADMIN");
+
+    refreshAllViews();
+  }
+
+  function toggleProxy() {
+    const isProxy = document.getElementById("proxy-toggle").checked;
+    const panelSel = document.getElementById("input-panel");
+    panelSel.disabled = !isProxy;
+    panelSel.classList.toggle("bg-slate-100", !isProxy);
+    panelSel.classList.toggle("bg-white", isProxy);
+    if (!isProxy) panelSel.value = state.user;
+  }
+
+  // 1.0 ~ 5.0 (0.5 단위) 점수 버튼 렌더링
+  function renderScoreButtons() {
+    const area = document.getElementById("score-buttons-area");
+    const vals = [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0];
+    area.innerHTML = METRICS.map(m => `
+      <div>
+        <div class="flex justify-between text-xs font-bold mb-1.5">
+          <span>${m.label}</span>
+          <span id="val-${m.key}" class="text-amber-600 tabular-nums">${state.selectedScores[m.key].toFixed(1)}점</span>
+        </div>
+        <div class="grid grid-cols-9 gap-1">
+          ${vals.map(v => `
+            <button type="button" onclick="setScore('${m.key}', ${v})"
+              id="btn-${m.key}-${v}"
+              class="py-2 rounded text-xs font-semibold border tabular-nums ${v === 3.0 ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-700 border-slate-200'}">
+              ${v.toFixed(1)}
+            </button>
+          `).join("")}
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function setScore(key, val) {
+    state.selectedScores[key] = val;
+    document.getElementById(`val-${key}`).textContent = `${val.toFixed(1)}점`;
+    [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0].forEach(v => {
+      const btn = document.getElementById(`btn-${key}-${v}`);
+      const active = v === val;
+      btn.className = `py-2 rounded text-xs font-semibold border tabular-nums ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-700 border-slate-200'}`;
+    });
+  }
+
+  function renderChipsAndOffNotes() {
+    document.getElementById("chip-area").innerHTML = FLAVORS.map(f => `
+      <button type="button" onclick="toggleChip(this, '${f}')"
+        class="px-2.5 py-1.5 rounded-full text-xs border border-slate-300 bg-white text-slate-700">
+        ${f}
+      </button>
+    `).join("");
+
+    document.getElementById("offnote-area").innerHTML = OFF_NOTES.map(o => `
+      <label class="flex items-center gap-1.5 bg-slate-50 border px-2.5 py-1.5 rounded-lg cursor-pointer">
+        <input type="checkbox" value="${o}" onchange="toggleOffNote('${o}', this.checked)">
+        <span>${o}</span>
+      </label>
+    `).join("");
+  }
+
+  function toggleChip(btn, flavor) {
+    if (state.selectedChips.has(flavor)) {
+      state.selectedChips.delete(flavor);
+      btn.className = "px-2.5 py-1.5 rounded-full text-xs border border-slate-300 bg-white text-slate-700";
+    } else {
+      state.selectedChips.add(flavor);
+      btn.className = "px-2.5 py-1.5 rounded-full text-xs border border-amber-600 bg-amber-500 text-white font-bold";
+    }
+  }
+
+  function toggleOffNote(note, checked) {
+    checked ? state.selectedOffNotes.add(note) : state.selectedOffNotes.delete(note);
+  }
+
+  function populateOpenSessions() {
+    const sel = document.getElementById("input-session");
+    const openList = state.sessions.filter(s => s.Status === "OPEN");
+    if (openList.length === 0) {
+      sel.innerHTML = `<option value="">현재 오픈된 시음 세션이 없습니다</option>`;
+      document.getElementById("input-session-meta").textContent = "관리자가 세션을 오픈하면 평가 입력이 활성화됩니다.";
+      return;
+    }
+    sel.innerHTML = openList.map(s => `<option value="${s.Session_ID}">[${s.Track}] ${s.Sample_Code} - ${s.Sample_Name}</option>`).join("");
+    renderInputSessionDetail();
+  }
+
+  function renderInputSessionDetail() {
+    const sid = document.getElementById("input-session").value;
+    const s = state.sessions.find(x => String(x.Session_ID) === String(sid));
+    if (!s) return;
+    const donePanels = state.scores.filter(sc => String(sc.Session_ID) === String(sid)).map(sc => sc.Panel_Name);
+    document.getElementById("input-session-meta").innerHTML = `
+      <div><strong>세션ID:</strong> ${s.Session_ID} | <strong>조건:</strong> ${s.Dilution}</div>
+      <div class="mt-1"><strong>배정 패널:</strong> ${s.Assigned_Panels} (제출 완료: ${donePanels.join(", ") || "없음"})</div>
+    `;
+  }
+
+  async function submitScore() {
+    const sid = document.getElementById("input-session").value;
+    if (!sid) return alert("오픈된 세션이 없습니다.");
+    const panelName = document.getElementById("input-panel").value;
+    const isProxy = document.getElementById("proxy-toggle").checked;
+
+    const payload = {
+      action: "submitScore",
+      Session_ID: sid,
+      Panel_Name: panelName,
+      Input_By: state.user,
+      ...state.selectedScores,
+      Flavor_Chips: Array.from(state.selectedChips).join(", "),
+      Off_Notes: Array.from(state.selectedOffNotes).join(", ") || "없음",
+      Comment: document.getElementById("input-comment").value.trim()
+    };
+
+    toggleLoading(true);
+    try {
+      await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify(payload) });
+      alert(`${panelName}님의 관능 평가가 저장되었습니다.`);
+      document.getElementById("input-comment").value = "";
+      state.selectedChips.clear();
+      state.selectedOffNotes.clear();
+      renderChipsAndOffNotes();
+      await loadAllData();
+
+      // 방금 제출한 세션이 전원 완료로 COMPLETED 되었으면 보고서 탭으로 자동 이동
+      const updated = state.sessions.find(x => String(x.Session_ID) === String(sid));
+      if (updated && updated.Status === "COMPLETED" && !isProxy) {
+        document.getElementById("report-session-select").value = sid;
+        switchTab("report");
+      }
+    } finally {
+      toggleLoading(false);
+    }
+  }
+
+  // ==================== 관리자 세션 생성 및 목록 ====================
+  function populateAdminLists() {
+    const completed = state.sessions.filter(s => s.Status === "COMPLETED");
+    document.getElementById("adm-control").innerHTML =
+      `<option value="">선택 안 함 (신규 기준점/단독 평가)</option>` +
+      completed.map(s => `<option value="${s.Session_ID}">[${s.Session_ID}] ${s.Sample_Code} - ${s.Sample_Name}</option>`).join("");
+
+    document.getElementById("admin-session-list").innerHTML = state.sessions.slice().reverse().map(s => `
+      <div class="border rounded-lg p-2.5 flex items-center justify-between gap-2">
+        <div>
+          <span class="font-bold">${s.Session_ID}</span> · <span class="text-amber-700">${s.Track}</span>
+          <div class="text-slate-700 font-medium">${s.Sample_Code} (${s.Sample_Name})</div>
+          <div class="text-slate-500">배정: ${s.Assigned_Panels}</div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="px-2 py-0.5 rounded font-bold ${s.Status === 'OPEN' ? 'bg-green-100 text-green-800' : 'bg-slate-200 text-slate-700'}">${s.Status}</span>
+          ${s.Status === 'OPEN' ? `<button onclick="forceCloseSession('${s.Session_ID}')" class="bg-slate-800 text-white px-2 py-1 rounded">마감</button>` : ''}
+        </div>
+      </div>
+    `).join("");
+  }
+
+  async function createSession() {
+    const code = document.getElementById("adm-code").value.trim();
+    const name = document.getElementById("adm-name").value.trim();
+    if (!code || !name) return alert("시료 코드와 시료명을 입력하세요.");
+
+    const panels = Array.from(document.querySelectorAll("#adm-panels input:checked")).map(el => el.value);
+    if (panels.length === 0) return alert("최소 1명 이상의 참여 패널을 배정하세요.");
+
+    const today = new Date().toISOString().slice(0, 10);
+    const sid = `${today.replace(/-/g, "")}-${String(state.sessions.length + 1).padStart(2, "0")}`;
+
+    const payload = {
+      action: "createSession",
+      Session_ID: sid,
+      Date: today,
+      Track: document.getElementById("adm-track").value,
+      Sample_Code: code,
+      Sample_Name: name,
+      Dilution: document.getElementById("adm-dilution").value,
+      Control_Session_ID: document.getElementById("adm-control").value,
+      Assigned_Panels: panels.join(", "),
+      ABV: document.getElementById("adm-abv").value.trim(),
+      EBC: document.getElementById("adm-ebc").value.trim(),
+      pH: document.getElementById("adm-ph").value.trim(),
+      GC_Summary: document.getElementById("adm-gc").value.trim()
+    };
+
+    toggleLoading(true);
+    try {
+      await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify(payload) });
+      alert(`세션(${sid})이 오픈되었습니다.`);
+      await loadAllData();
+      switchTab("input");
+    } finally {
+      toggleLoading(false);
+    }
+  }
+
+  async function forceCloseSession(sid) {
+    if (!confirm("현재까지 제출된 인원만으로 세션을 마감하고 보고서를 생성할까요?")) return;
+    toggleLoading(true);
+    await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify({ action: "updateSession", Session_ID: sid, Status: "COMPLETED" }) });
+    await loadAllData();
+    toggleLoading(false);
+  }
+
+  // ==================== A4 보고서 생성 (완전 익명 + 대조군 비교) ====================
+  function populateReportSelect() {
+    const sel = document.getElementById("report-session-select");
+    // 관리자는 전체 세션, 일반 패널은 본인이 배정된 COMPLETED 세션만 열람
+    const visible = state.sessions.filter(s => {
+      if (state.role === "ADMIN") return true;
+      return s.Status === "COMPLETED" && String(s.Assigned_Panels).includes(state.user);
+    });
+
+    if (visible.length === 0) {
+      sel.innerHTML = `<option value="">열람 가능한 완료 보고서가 없습니다</option>`;
+      return;
+    }
+    sel.innerHTML = visible.slice().reverse().map(s =>
+      `<option value="${s.Session_ID}">[${s.Status}] ${s.Session_ID} · ${s.Sample_Code} (${s.Sample_Name})</option>`
+    ).join("");
+  }
+
+  function calcAverages(sessionId) {
+    const rows = state.scores.filter(sc => String(sc.Session_ID) === String(sessionId));
+    if (rows.length === 0) return null;
+    const avg = {};
+    METRICS.forEach(m => {
+      const sum = rows.reduce((acc, r) => acc + Number(r[m.key] || 0), 0);
+      avg[m.key] = +(sum / rows.length).toFixed(2);
+    });
+    return { avg, rows };
+  }
+
+  function renderReport() {
+    const sid = document.getElementById("report-session-select").value;
+    const s = state.sessions.find(x => String(x.Session_ID) === String(sid));
+    const actionArea = document.getElementById("report-action-area");
+
+    // 인쇄 버튼은 관리자(ADMIN)만 노출
+    if (state.role === "ADMIN") {
+      actionArea.innerHTML = `<button onclick="window.print()" class="bg-slate-900 text-white text-xs font-bold px-3 py-2 rounded-lg">🖨️ A4 인쇄 / PDF 저장</button>`;
+    } else {
+      actionArea.innerHTML = `<span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1.5 rounded-lg font-medium">👁️ 열람 전용 (출력은 관리자 전용)</span>`;
+    }
+
+    if (!s) return;
+
+    document.getElementById("rep-track").textContent = `${s.Track} | ${s.Dilution}`;
+    document.getElementById("rep-title").textContent = `${s.Sample_Code} · ${s.Sample_Name}`;
+    document.getElementById("rep-id").textContent = `문서번호: ${s.Session_ID}`;
+    document.getElementById("rep-date").textContent = `평가일자: ${s.Date}`;
+
+    document.getElementById("rep-abv").textContent = s.ABV || "미측정";
+    document.getElementById("rep-ebc").textContent = s.EBC || "미측정";
+    document.getElementById("rep-ph").textContent = s.pH || "미측정";
+    document.getElementById("rep-gc").textContent = s.GC_Summary || "미측정";
+
+    const mainData = calcAverages(sid);
+    const ctrlSession = s.Control_Session_ID ? state.sessions.find(x => String(x.Session_ID) === String(s.Control_Session_ID)) : null;
+    const ctrlData = ctrlSession ? calcAverages(ctrlSession.Session_ID) : null;
+
+    document.getElementById("th-ctrl").classList.toggle("hidden", !ctrlData);
+    document.getElementById("th-diff").classList.toggle("hidden", !ctrlData);
+
+    // 점수 테이블
+    document.getElementById("rep-score-tbody").innerHTML = METRICS.map(m => {
+      const v = mainData ? mainData.avg[m.key] : 0;
+      const cv = ctrlData ? ctrlData.avg[m.key] : 0;
+      const diff = +(v - cv).toFixed(2);
+      const diffStr = diff > 0 ? `<span class="text-emerald-600 font-bold">+${diff.toFixed(1)} ▲</span>` : (diff < 0 ? `<span class="text-rose-600">${diff.toFixed(1)} ▼</span>` : "-");
+      return `
+        <tr>
+          <td class="border border-slate-300 p-2 font-medium">${m.label}</td>
+          ${ctrlData ? `<td class="border border-slate-300 p-2 text-center text-slate-500">${cv.toFixed(1)}</td>` : ""}
+          <td class="border border-slate-300 p-2 text-center font-bold">${mainData ? v.toFixed(1) : "-"}</td>
+          ${ctrlData ? `<td class="border border-slate-300 p-2 text-center">${diffStr}</td>` : ""}
+        </tr>
+      `;
+    }).join("");
+
+    // 오각형 방사형 차트
+    if (state.chartInstance) state.chartInstance.destroy();
+    const datasets = [];
+    if (ctrlData) {
+      datasets.push({
+        label: `대조군 (${ctrlSession.Sample_Code})`,
+        data: METRICS.map(m => ctrlData.avg[m.key]),
+        borderColor: "#94a3b8",
+        backgroundColor: "rgba(148, 163, 184, 0.15)",
+        borderDash: [5, 5],
+        borderWidth: 2
+      });
+    }
+    if (mainData) {
+      datasets.push({
+        label: `평가 시료 (${s.Sample_Code})`,
+        data: METRICS.map(m => mainData.avg[m.key]),
+        borderColor: "#d97706",
+        backgroundColor: "rgba(217, 119, 6, 0.25)",
+        borderWidth: 2.5
+      });
+    }
+    state.chartInstance = new Chart(document.getElementById("radarChart"), {
+      type: "radar",
+      data: { labels: METRICS.map(m => m.label.replace(/^\d+\.\s/, "")), datasets },
+      options: { scales: { r: { min: 0, max: 5, ticks: { stepSize: 1 } } } }
+    });
+
+    // 플레이버 빈도 & 결함 집계
+    const rows = mainData ? mainData.rows : [];
+    const chipCount = {};
+    const offList = [];
+    rows.forEach(r => {
+      String(r.Flavor_Chips || "").split(",").map(x => x.trim()).filter(Boolean).forEach(c => {
+        chipCount[c] = (chipCount[c] || 0) + 1;
+      });
+      if (r.Off_Notes && r.Off_Notes !== "없음") offList.push(r.Off_Notes);
+    });
+
+    const sortedChips = Object.entries(chipCount).sort((a, b) => b[1] - a[1]);
+    document.getElementById("rep-flavors").innerHTML = sortedChips.length
+      ? sortedChips.map(([k, cnt]) => `<span class="bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full font-medium">${k} (${cnt}/${rows.length}명)</span>`).join("")
+      : `<span class="text-slate-400">선택된 플레이버 없음</span>`;
+
+    document.getElementById("rep-offnotes").innerHTML = offList.length
+      ? `<span class="text-rose-600 font-bold">⚠️ 주의 검출: ${[...new Set(offList)].join(", ")}</span>`
+      : `<span class="text-emerald-700 font-medium">✓ 특이 결함(Off-note) 없음</span>`;
+
+    // 완전 익명 통합 코멘트 (순서 셔플 + 실명/점수 완전 배제)
+    const comments = rows.map(r => String(r.Comment || "").trim()).filter(Boolean).sort(() => Math.random() - 0.5);
+    document.getElementById("rep-comment-header").textContent = `💬 패널 주요 관능 의견 (총 ${rows.length}명 참여 · 완전 익명 통합)`;
+    document.getElementById("rep-comments").innerHTML = comments.length
+      ? comments.map(c => `<li>${c}</li>`).join("")
+      : `<li class="text-slate-400">등록된 한줄평이 없습니다.</li>`;
+
+    // 최종 판정 및 결론 (관리자만 수정 가능)
+    const decBox = document.getElementById("rep-decision-box");
+    if (state.role === "ADMIN") {
+      decBox.innerHTML = `
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input type="text" id="rep-dec-input" value="${s.Decision || ''}" placeholder="최종 판정 (예: 추가 숙성 유지 / 출고 승인)" class="border rounded p-2 flex-1">
+          <input type="text" id="rep-con-input" value="${s.Conclusion || ''}" placeholder="종합 결론 코멘트" class="border rounded p-2 flex-[2]">
+          <button onclick="saveConclusion('${s.Session_ID}')" class="bg-slate-800 text-white px-3 py-2 rounded font-bold">결론 저장</button>
+        </div>
+      `;
+    } else {
+      decBox.innerHTML = `
+        <div class="bg-slate-100 p-3 rounded">
+          <div><strong>최종 판정:</strong> ${s.Decision || "검토 중"}</div>
+          <div class="mt-1"><strong>종합 결론:</strong> ${s.Conclusion || "-"}</div>
+        </div>
+      `;
+    }
+  }
+
+  async function saveConclusion(sid) {
+    toggleLoading(true);
+    await fetch(SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        action: "updateSession",
+        Session_ID: sid,
+        Decision: document.getElementById("rep-dec-input").value,
+        Conclusion: document.getElementById("rep-con-input").value
+      })
+    });
+    await loadAllData();
+    toggleLoading(false);
+    alert("보고서 최종 판정 및 결론이 저장되었습니다.");
+  }
+</script>
+</body>
+</html>
