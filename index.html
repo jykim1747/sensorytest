@@ -14,257 +14,257 @@
     @media print {
       body { background: #fff !important; }
       .no-print { display: none !important; }
-      .print-block { display: block !important; }
       #report-paper { box-shadow: none !important; border: none !important; padding: 0 !important; width: 100% !important; }
     }
   </style>
 </head>
 <body class="text-slate-800">
 
-<!-- 상단 헤더 -->
-<header class="no-print bg-slate-900 text-white sticky top-0 z-30 shadow">
-  <div class="max-w-4xl mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
-    <div class="flex items-center gap-2">
-      <span class="bg-amber-500 text-slate-950 text-[11px] font-bold px-2 py-0.5 rounded">TRIAL</span>
-      <h1 class="font-bold text-sm sm:text-base">증류소 관능평가 시스템</h1>
+<!-- ==================== 로그인 게이트 화면 ==================== -->
+<div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-slate-900">
+  <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl p-6 space-y-5">
+    <div class="text-center space-y-1">
+      <span class="bg-amber-500 text-slate-950 text-[11px] font-bold px-2.5 py-0.5 rounded-full">DISTILLERY R&D</span>
+      <h1 class="text-xl font-bold text-slate-900 pt-1">관능 평가 시스템 로그인</h1>
+      <p class="text-xs text-slate-500">등록된 성함과 휴대폰 뒤 4자리를 입력하세요</p>
     </div>
-    <div class="flex items-center gap-2">
-      <button onclick="loadAllData()" class="bg-slate-700 text-xs px-2.5 py-1.5 rounded">새로고침</button>
-      <select id="user-select" onchange="onUserChange()" class="bg-slate-800 border border-slate-600 text-white text-xs rounded px-2 py-1">
-        <option value="김재영|ADMIN">김재영 (관리자)</option>
-        <option value="이연구원|PANEL">이연구원 (패널)</option>
-        <option value="박연구원|PANEL">박연구원 (패널)</option>
-        <option value="본부장님|VIP">본부장님 (VIP)</option>
-      </select>
-    </div>
+
+    <form onsubmit="handleLogin(event)" class="space-y-3">
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">이름</label>
+        <input type="text" id="login-name" required placeholder="예: 홍길동" class="w-full border border-slate-300 rounded-xl p-3 focus:border-amber-500 focus:outline-none">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">비밀번호 (휴대폰 뒤 4자리)</label>
+        <input type="password" id="login-pin" required maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="••••" class="w-full border border-slate-300 rounded-xl p-3 tracking-widest focus:border-amber-500 focus:outline-none">
+      </div>
+      <div id="login-error" class="hidden text-xs text-rose-600 font-medium text-center"></div>
+      <button type="submit" id="login-btn" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3.5 rounded-xl shadow transition">
+        입장하기
+      </button>
+    </form>
   </div>
-  <nav class="max-w-4xl mx-auto px-3 flex border-t border-slate-800 text-xs sm:text-sm">
-    <button onclick="switchTab('input')" id="tab-input" class="flex-1 py-2.5 font-semibold border-b-2 border-amber-400 text-amber-400">1. 평가 입력</button>
-    <button onclick="switchTab('admin')" id="tab-admin" class="flex-1 py-2.5 font-semibold border-b-2 border-transparent text-slate-400">2. 세션 관리</button>
-    <button onclick="switchTab('report')" id="tab-report" class="flex-1 py-2.5 font-semibold border-b-2 border-transparent text-slate-400">3. A4 보고서</button>
-  </nav>
-</header>
+</div>
 
-<div id="loading-bar" class="no-print hidden bg-amber-500 text-slate-950 text-center text-xs font-bold py-1">구글 시트 데이터 동기화 중...</div>
-
-<main class="max-w-4xl mx-auto p-3 sm:p-5">
-
-  <!-- ==================== 1. 평가 입력 ==================== -->
-  <section id="view-input" class="space-y-4">
-    <div id="proxy-box" class="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-center justify-between">
-      <div>
-        <div class="text-xs font-bold text-amber-900">🎙️ 대리 입력(인터뷰) 모드</div>
-        <div class="text-[11px] text-amber-700">본부장님 등 구두 의견 대리 등록</div>
+<!-- ==================== 메인 앱 화면 (로그인 후 표시) ==================== -->
+<div id="main-app" class="hidden">
+  <header class="no-print bg-slate-900 text-white sticky top-0 z-30 shadow">
+    <div class="max-w-4xl mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="bg-amber-500 text-slate-950 text-[11px] font-bold px-2 py-0.5 rounded">TRIAL</span>
+        <h1 class="font-bold text-sm sm:text-base">관능평가 시스템</h1>
       </div>
-      <input type="checkbox" id="proxy-toggle" onchange="toggleProxy()" class="w-5 h-5 accent-amber-600">
+      <div class="flex items-center gap-2 text-xs">
+        <span id="current-user-badge" class="bg-slate-800 border border-slate-700 px-2.5 py-1 rounded-full font-medium"></span>
+        <button onclick="loadAllData()" class="bg-slate-700 px-2 py-1 rounded">새로고침</button>
+        <button onclick="logout()" class="text-slate-400 hover:text-white underline px-1">로그아웃</button>
+      </div>
     </div>
+    <nav class="max-w-4xl mx-auto px-3 flex border-t border-slate-800 text-xs sm:text-sm">
+      <button onclick="switchTab('input')" id="tab-input" class="flex-1 py-2.5 font-semibold border-b-2 border-amber-400 text-amber-400">1. 평가 입력</button>
+      <button onclick="switchTab('admin')" id="tab-admin" class="flex-1 py-2.5 font-semibold border-b-2 border-transparent text-slate-400">2. 세션 관리</button>
+      <button onclick="switchTab('report')" id="tab-report" class="flex-1 py-2.5 font-semibold border-b-2 border-transparent text-slate-400">3. A4 보고서</button>
+    </nav>
+  </header>
 
-    <div class="bg-white rounded-xl shadow-sm border p-4 space-y-3">
-      <div>
-        <label class="block text-xs font-bold text-slate-600 mb-1">진행 중인 시음 세션 (OPEN 상태만 표시)</label>
-        <select id="input-session" onchange="renderInputSessionDetail()" class="w-full border rounded-lg p-2.5 bg-slate-50 font-medium"></select>
-        <div id="input-session-meta" class="mt-2 text-xs text-slate-600 bg-slate-100 p-2.5 rounded-lg"></div>
-      </div>
+  <div id="loading-bar" class="no-print hidden bg-amber-500 text-slate-950 text-center text-xs font-bold py-1">데이터 동기화 중...</div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+  <main class="max-w-4xl mx-auto p-3 sm:p-5">
+    <!-- 1. 평가 입력 -->
+    <section id="view-input" class="space-y-4">
+      <div id="proxy-box" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-center justify-between">
         <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">평가 패널명</label>
-          <select id="input-panel" disabled class="w-full border rounded-lg p-2.5 bg-slate-100 font-semibold">
-            <option value="김재영">김재영</option>
-            <option value="이연구원">이연구원</option>
-            <option value="박연구원">박연구원</option>
-            <option value="본부장님">본부장님</option>
-          </select>
+          <div class="text-xs font-bold text-amber-900">🎙️ 대리 입력(인터뷰) 모드</div>
+          <div class="text-[11px] text-amber-700">구두 의견 대리 등록</div>
         </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">시스템 기록자</label>
-          <input type="text" id="input-by" readonly class="w-full border rounded-lg p-2.5 bg-slate-100 text-slate-500" value="김재영">
-        </div>
+        <input type="checkbox" id="proxy-toggle" onchange="toggleProxy()" class="w-5 h-5 accent-amber-600">
       </div>
-    </div>
 
-    <!-- 5대 정량 항목 -->
-    <div class="bg-white rounded-xl shadow-sm border p-4 space-y-4">
-      <div class="flex justify-between items-center border-b pb-2">
-        <h2 class="font-bold text-sm">정량 관능 프로파일 (1.0 ~ 5.0점)</h2>
-        <span class="text-[11px] text-slate-500">0.5점 단위</span>
-      </div>
-      <div id="score-buttons-area" class="space-y-4"></div>
-    </div>
-
-    <!-- 플레이버 칩 -->
-    <div class="bg-white rounded-xl shadow-sm border p-4 space-y-2.5">
-      <h2 class="font-bold text-sm">플레이버 칩 (다중 터치)</h2>
-      <div id="chip-area" class="flex flex-wrap gap-1.5"></div>
-    </div>
-
-    <!-- 결함 체크 + 1칸 자유 코멘트 -->
-    <div class="bg-white rounded-xl shadow-sm border p-4 space-y-3">
-      <div>
-        <h2 class="font-bold text-sm mb-2">결함(Off-note) 체크</h2>
-        <div id="offnote-area" class="flex flex-wrap gap-2 text-xs"></div>
-      </div>
-      <div>
-        <label class="block font-bold text-sm mb-1">자유 코멘트 (1칸 통합 · 보고서 완전 익명)</label>
-        <textarea id="input-comment" rows="2" placeholder="향·맛·여운 및 종합 느낌 입력" class="w-full border rounded-lg p-2.5"></textarea>
-      </div>
-      <button onclick="submitScore()" class="w-full bg-slate-900 text-white font-bold py-3.5 rounded-xl shadow">평가 제출하기</button>
-    </div>
-  </section>
-
-  <!-- ==================== 2. 세션 관리 (ADMIN) ==================== -->
-  <section id="view-admin" class="hidden space-y-4">
-    <div id="admin-denied" class="hidden bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl text-sm font-medium">
-      🔒 세션 오픈 및 관리는 관리자(김재영 과장)만 가능합니다.
-    </div>
-
-    <div id="admin-body" class="space-y-4">
       <div class="bg-white rounded-xl shadow-sm border p-4 space-y-3">
-        <h2 class="font-bold text-base border-b pb-2">새 시음 세션 오픈</h2>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">진행 중인 시음 세션 (OPEN 상태만 표시)</label>
+          <select id="input-session" onchange="renderInputSessionDetail()" class="w-full border rounded-lg p-2.5 bg-slate-50 font-medium"></select>
+          <div id="input-session-meta" class="mt-2 text-xs text-slate-600 bg-slate-100 p-2.5 rounded-lg"></div>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">평가 트랙</label>
-            <select id="adm-track" class="w-full border rounded-lg p-2.5">
-              <option value="1. New Make Spirit">1. New Make Spirit</option>
-              <option value="2. 숙성주 모니터링" selected>2. 숙성주 모니터링</option>
-              <option value="3. 최종 블렌딩/출고 전">3. 최종 블렌딩/출고 전</option>
-              <option value="4. R&D 및 기타">4. R&D 및 기타</option>
-            </select>
+            <label class="block text-xs font-bold text-slate-600 mb-1">평가 패널명</label>
+            <select id="input-panel" disabled class="w-full border rounded-lg p-2.5 bg-slate-100 font-semibold"></select>
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">비교 대조군(Control) 연결</label>
-            <select id="adm-control" class="w-full border rounded-lg p-2.5">
-              <option value="">선택 안 함 (신규 기준점/단독 평가)</option>
-            </select>
+            <label class="block text-xs font-bold text-slate-600 mb-1">시스템 기록자</label>
+            <input type="text" id="input-by" readonly class="w-full border rounded-lg p-2.5 bg-slate-100 text-slate-500">
           </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">시료 코드 (캐스크/배치번호)</label>
-            <input type="text" id="adm-code" placeholder="예: CSK-2023-045" class="w-full border rounded-lg p-2.5">
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">시료명 / 실험 내용</label>
-            <input type="text" id="adm-name" placeholder="예: 버번 배럴 3년차 정기 점검" class="w-full border rounded-lg p-2.5">
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">시음 조건 (가수 여부)</label>
-            <select id="adm-dilution" class="w-full border rounded-lg p-2.5">
-              <option value="원액(Cask Strength)">원액(Cask Strength)</option>
-              <option value="40% 가수 희석">40% 가수 희석</option>
-              <option value="20% 가수 희석">20% 가수 희석</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">참여 패널 배정 (전원 완료 시 보고서 자동 생성)</label>
-            <div id="adm-panels" class="flex flex-wrap gap-2 pt-1 text-xs">
-              <label class="flex items-center gap-1 bg-slate-100 px-2.5 py-1.5 rounded"><input type="checkbox" value="김재영" checked> 김재영</label>
-              <label class="flex items-center gap-1 bg-slate-100 px-2.5 py-1.5 rounded"><input type="checkbox" value="이연구원" checked> 이연구원</label>
-              <label class="flex items-center gap-1 bg-slate-100 px-2.5 py-1.5 rounded"><input type="checkbox" value="박연구원" checked> 박연구원</label>
-              <label class="flex items-center gap-1 bg-slate-100 px-2.5 py-1.5 rounded"><input type="checkbox" value="본부장님"> 본부장님</label>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm border p-4 space-y-4">
+        <div class="flex justify-between items-center border-b pb-2">
+          <h2 class="font-bold text-sm">정량 관능 프로파일 (1.0 ~ 5.0점)</h2>
+          <span class="text-[11px] text-slate-500">0.5점 단위</span>
+        </div>
+        <div id="score-buttons-area" class="space-y-4"></div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm border p-4 space-y-2.5">
+        <h2 class="font-bold text-sm">플레이버 칩 (다중 터치)</h2>
+        <div id="chip-area" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm border p-4 space-y-3">
+        <div>
+          <h2 class="font-bold text-sm mb-2">결함(Off-note) 체크</h2>
+          <div id="offnote-area" class="flex flex-wrap gap-2 text-xs"></div>
+        </div>
+        <div>
+          <label class="block font-bold text-sm mb-1">자유 코멘트 (1칸 통합 · 보고서 완전 익명)</label>
+          <textarea id="input-comment" rows="2" placeholder="향·맛·여운 및 종합 느낌 입력" class="w-full border rounded-lg p-2.5"></textarea>
+        </div>
+        <button onclick="submitScore()" class="w-full bg-slate-900 text-white font-bold py-3.5 rounded-xl shadow">평가 제출하기</button>
+      </div>
+    </section>
+
+    <!-- 2. 세션 관리 (ADMIN) -->
+    <section id="view-admin" class="hidden space-y-4">
+      <div id="admin-denied" class="hidden bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl text-sm font-medium">
+        🔒 세션 오픈 및 관리는 관리자 권한 계정만 가능합니다.
+      </div>
+
+      <div id="admin-body" class="space-y-4">
+        <div class="bg-white rounded-xl shadow-sm border p-4 space-y-3">
+          <h2 class="font-bold text-base border-b pb-2">새 시음 세션 오픈</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">평가 트랙</label>
+              <select id="adm-track" class="w-full border rounded-lg p-2.5">
+                <option value="1. New Make Spirit">1. New Make Spirit</option>
+                <option value="2. 숙성주 모니터링" selected>2. 숙성주 모니터링</option>
+                <option value="3. 최종 블렌딩/출고 전">3. 최종 블렌딩/출고 전</option>
+                <option value="4. R&D 및 기타">4. R&D 및 기타</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">비교 대조군(Control) 연결</label>
+              <select id="adm-control" class="w-full border rounded-lg p-2.5">
+                <option value="">선택 안 함 (신규 기준점/단독 평가)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">시료 코드</label>
+              <input type="text" id="adm-code" placeholder="예: CSK-2023-045" class="w-full border rounded-lg p-2.5">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">시료명 / 실험 내용</label>
+              <input type="text" id="adm-name" placeholder="예: 버번 배럴 3년차 정기 점검" class="w-full border rounded-lg p-2.5">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">시음 조건</label>
+              <select id="adm-dilution" class="w-full border rounded-lg p-2.5">
+                <option value="원액(Cask Strength)">원액(Cask Strength)</option>
+                <option value="40% 가수 희석">40% 가수 희석</option>
+                <option value="20% 가수 희석">20% 가수 희석</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">참여 패널 배정 (Users 시트 연동)</label>
+              <div id="adm-panels" class="flex flex-wrap gap-2 pt-1 text-xs"></div>
             </div>
           </div>
+
+          <div class="bg-slate-50 p-3 rounded-lg border space-y-2">
+            <div class="text-xs font-bold text-slate-700">이화학 & GC 핵심 지표 (선택 입력)</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <input type="text" id="adm-abv" placeholder="ABV (예: 61.4%)" class="border rounded p-2 bg-white">
+              <input type="text" id="adm-ebc" placeholder="색도 (예: 18.5 EBC)" class="border rounded p-2 bg-white">
+              <input type="text" id="adm-ph" placeholder="pH (예: 4.15)" class="border rounded p-2 bg-white">
+              <input type="text" id="adm-gc" placeholder="GC 요약" class="border rounded p-2 bg-white">
+            </div>
+          </div>
+
+          <button onclick="createSession()" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl">세션 오픈하기 (OPEN)</button>
         </div>
 
-        <!-- 이화학 4대 지표 입력 -->
-        <div class="bg-slate-50 p-3 rounded-lg border space-y-2">
-          <div class="text-xs font-bold text-slate-700">이화학 & GC 핵심 지표 (선택 입력 · 보고서 상단 표기)</div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <input type="text" id="adm-abv" placeholder="ABV (예: 61.4%)" class="border rounded p-2 bg-white">
-            <input type="text" id="adm-ebc" placeholder="색도 (예: 18.5 EBC)" class="border rounded p-2 bg-white">
-            <input type="text" id="adm-ph" placeholder="pH (예: 4.15)" class="border rounded p-2 bg-white">
-            <input type="text" id="adm-gc" placeholder="GC 요약 (예: 에스터 85ppm)" class="border rounded p-2 bg-white">
+        <div class="bg-white rounded-xl shadow-sm border p-4 space-y-2">
+          <h2 class="font-bold text-sm border-b pb-2">전체 세션 현황</h2>
+          <div id="admin-session-list" class="space-y-2 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. A4 보고서 -->
+    <section id="view-report" class="hidden space-y-4">
+      <div class="no-print bg-white rounded-xl shadow-sm border p-3 flex flex-wrap items-center justify-between gap-2">
+        <select id="report-session-select" onchange="renderReport()" class="flex-1 min-w-[200px] border rounded-lg p-2 text-xs sm:text-sm font-semibold"></select>
+        <div id="report-action-area"></div>
+      </div>
+
+      <div id="report-paper" class="bg-white rounded-xl shadow border p-5 sm:p-8 space-y-6">
+        <div class="border-b-2 border-slate-900 pb-3 flex flex-wrap justify-between items-end gap-2">
+          <div>
+            <div id="rep-track" class="text-xs font-bold text-amber-700"></div>
+            <h2 id="rep-title" class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">관능 평가 결과 보고서</h2>
+          </div>
+          <div class="text-right text-xs text-slate-500">
+            <div id="rep-id"></div>
+            <div id="rep-date"></div>
           </div>
         </div>
 
-        <button onclick="createSession()" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl">세션 오픈하기 (OPEN)</button>
-      </div>
-
-      <!-- 세션 현황 리스트 -->
-      <div class="bg-white rounded-xl shadow-sm border p-4 space-y-2">
-        <h2 class="font-bold text-sm border-b pb-2">전체 세션 현황</h2>
-        <div id="admin-session-list" class="space-y-2 text-xs"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== 3. A4 보고서 ==================== -->
-  <section id="view-report" class="hidden space-y-4">
-    <div class="no-print bg-white rounded-xl shadow-sm border p-3 flex flex-wrap items-center justify-between gap-2">
-      <select id="report-session-select" onchange="renderReport()" class="flex-1 min-w-[200px] border rounded-lg p-2 text-xs sm:text-sm font-semibold"></select>
-      <div id="report-action-area"></div>
-    </div>
-
-    <!-- A4 용지 본문 -->
-    <div id="report-paper" class="bg-white rounded-xl shadow border p-5 sm:p-8 space-y-6">
-      <div class="border-b-2 border-slate-900 pb-3 flex flex-wrap justify-between items-end gap-2">
-        <div>
-          <div id="rep-track" class="text-xs font-bold text-amber-700 uppercase"></div>
-          <h2 id="rep-title" class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">관능 평가 결과 보고서</h2>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-slate-50 p-3 rounded-lg border text-xs">
+          <div><span class="text-slate-500 block">알코올 (ABV)</span><strong id="rep-abv" class="text-sm">-</strong></div>
+          <div><span class="text-slate-500 block">색도 (EBC)</span><strong id="rep-ebc" class="text-sm">-</strong></div>
+          <div><span class="text-slate-500 block">산도 (pH)</span><strong id="rep-ph" class="text-sm">-</strong></div>
+          <div><span class="text-slate-500 block">GC 핵심 지표</span><strong id="rep-gc" class="text-sm">-</strong></div>
         </div>
-        <div class="text-right text-xs text-slate-500">
-          <div id="rep-id"></div>
-          <div id="rep-date"></div>
-        </div>
-      </div>
 
-      <!-- 이화학 4대 지표 카드 -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-slate-50 p-3 rounded-lg border text-xs">
-        <div><span class="text-slate-500 block">알코올 (ABV)</span><strong id="rep-abv" class="text-sm">-</strong></div>
-        <div><span class="text-slate-500 block">색도 (EBC)</span><strong id="rep-ebc" class="text-sm">-</strong></div>
-        <div><span class="text-slate-500 block">산도 (pH)</span><strong id="rep-ph" class="text-sm">-</strong></div>
-        <div><span class="text-slate-500 block">GC 핵심 지표</span><strong id="rep-gc" class="text-sm">-</strong></div>
-      </div>
-
-      <!-- 방사형 차트 + 정량 점수표 -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-        <div class="max-w-[300px] mx-auto w-full">
-          <canvas id="radarChart"></canvas>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+          <div class="max-w-[300px] mx-auto w-full">
+            <canvas id="radarChart"></canvas>
+          </div>
+          <div>
+            <h3 class="text-xs font-bold text-slate-700 mb-2">정량 항목별 평균 점수 (5.0 만점)</h3>
+            <table class="w-full text-xs border-collapse border border-slate-300">
+              <thead class="bg-slate-100">
+                <tr>
+                  <th class="border border-slate-300 p-2 text-left">평가 항목</th>
+                  <th id="th-ctrl" class="border border-slate-300 p-2 text-center hidden">대조군</th>
+                  <th class="border border-slate-300 p-2 text-center">평가 평균</th>
+                  <th id="th-diff" class="border border-slate-300 p-2 text-center hidden">변화량</th>
+                </tr>
+              </thead>
+              <tbody id="rep-score-tbody" class="tabular-nums"></tbody>
+            </table>
+          </div>
         </div>
-        <div>
-          <h3 class="text-xs font-bold text-slate-700 mb-2">정량 항목별 평균 점수 (5.0 만점)</h3>
-          <table class="w-full text-xs border-collapse border border-slate-300">
-            <thead class="bg-slate-100">
-              <tr>
-                <th class="border border-slate-300 p-2 text-left">평가 항목</th>
-                <th id="th-ctrl" class="border border-slate-300 p-2 text-center hidden">대조군</th>
-                <th class="border border-slate-300 p-2 text-center">평가 평균</th>
-                <th id="th-diff" class="border border-slate-300 p-2 text-center hidden">변화량</th>
-              </tr>
-            </thead>
-            <tbody id="rep-score-tbody" class="tabular-nums"></tbody>
-          </table>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="border rounded-lg p-3">
+            <div class="font-bold text-slate-700 mb-1.5">주요 검출 플레이버 (빈도순)</div>
+            <div id="rep-flavors" class="flex flex-wrap gap-1.5"></div>
+          </div>
+          <div class="border rounded-lg p-3">
+            <div class="font-bold text-slate-700 mb-1.5">결함(Off-note) 체크 결과</div>
+            <div id="rep-offnotes" class="text-slate-600"></div>
+          </div>
+        </div>
+
+        <div class="border rounded-lg p-4 bg-slate-50/60">
+          <h3 id="rep-comment-header" class="text-xs font-bold text-slate-800 mb-2">💬 패널 주요 관능 의견 (완전 익명 통합)</h3>
+          <ul id="rep-comments" class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-slate-700"></ul>
+        </div>
+
+        <div class="border-t-2 border-slate-800 pt-4 space-y-2 text-xs">
+          <div class="font-bold text-slate-800">연구원 최종 판정 및 종합 결론</div>
+          <div id="rep-decision-box"></div>
         </div>
       </div>
-
-      <!-- 플레이버 빈도 & 결함 요약 -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-        <div class="border rounded-lg p-3">
-          <div class="font-bold text-slate-700 mb-1.5">주요 검출 플레이버 (빈도순)</div>
-          <div id="rep-flavors" class="flex flex-wrap gap-1.5"></div>
-        </div>
-        <div class="border rounded-lg p-3">
-          <div class="font-bold text-slate-700 mb-1.5">결함(Off-note) 체크 결과</div>
-          <div id="rep-offnotes" class="text-slate-600"></div>
-        </div>
-      </div>
-
-      <!-- 완전 익명 통합 코멘트 풀 -->
-      <div class="border rounded-lg p-4 bg-slate-50/60">
-        <h3 id="rep-comment-header" class="text-xs font-bold text-slate-800 mb-2">💬 패널 주요 관능 의견 (완전 익명 통합)</h3>
-        <ul id="rep-comments" class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-slate-700"></ul>
-      </div>
-
-      <!-- 최종 판정 및 종합 결론 (관리자만 편집 가능) -->
-      <div class="border-t-2 border-slate-800 pt-4 space-y-2 text-xs">
-        <div class="font-bold text-slate-800">연구원 최종 판정 및 종합 결론</div>
-        <div id="rep-decision-box"></div>
-      </div>
-    </div>
-  </section>
-
-</main>
+    </section>
+  </main>
+</div>
 
 <script>
-  // ★★★ Google Apps Script 웹 앱 URL ★★★
+  // ★★★ 배포한 Google Apps Script 웹 앱 URL을 입력하세요 ★★★
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzkgRjtV8oldCBf21Hj2H1fGvm7StCcjSoiAE3gqZDHgkFoXg-w9cDb5Aad_nSVcp8/exec";
 
   const METRICS = [
@@ -287,8 +287,9 @@
   ];
 
   let state = {
-    user: "김재영",
-    role: "ADMIN",
+    user: null,
+    role: null,
+    usersList: [],
     sessions: [],
     scores: [],
     selectedScores: { S1_Fruity: 3.0, S2_Wood_Malt: 3.0, S3_Body: 3.0, S4_Smooth: 3.0, S5_Overall: 3.0 },
@@ -297,17 +298,68 @@
     chartInstance: null
   };
 
-  // 초기 UI 렌더링
   window.onload = () => {
     renderScoreButtons();
     renderChipsAndOffNotes();
-    onUserChange();
-    if (SCRIPT_URL.startsWith("http")) {
-      loadAllData();
-    } else {
-      alert("상단 SCRIPT_URL에 배포된 Google Apps Script 웹 앱 URL을 입력해 주세요.");
+    const saved = localStorage.getItem("sensory_user");
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      enterApp(parsed.name, parsed.role);
     }
   };
+
+  async function handleLogin(e) {
+    e.preventDefault();
+    const name = document.getElementById("login-name").value.trim();
+    const pin = document.getElementById("login-pin").value.trim();
+    const btn = document.getElementById("login-btn");
+    const errBox = document.getElementById("login-error");
+
+    btn.disabled = true;
+    btn.textContent = "확인 중...";
+    errBox.classList.add("hidden");
+
+    try {
+      const res = await fetch(SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "login", name, pin })
+      });
+      const data = await res.json();
+      if (data.status === "ok") {
+        localStorage.setItem("sensory_user", JSON.stringify(data.user));
+        enterApp(data.user.name, data.user.role);
+      } else {
+        errBox.textContent = data.message;
+        errBox.classList.remove("hidden");
+      }
+    } catch (err) {
+      errBox.textContent = "서버 연결 실패: SCRIPT_URL 설정을 확인하세요.";
+      errBox.classList.remove("hidden");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "입장하기";
+    }
+  }
+
+  function enterApp(name, role) {
+    state.user = name;
+    state.role = role;
+    document.getElementById("login-screen").classList.add("hidden");
+    document.getElementById("main-app").classList.remove("hidden");
+
+    document.getElementById("current-user-badge").textContent = `${name} (${role === "ADMIN" ? "관리자" : "패널"})`;
+    document.getElementById("input-by").value = name;
+    document.getElementById("proxy-box").classList.toggle("hidden", role !== "ADMIN");
+    document.getElementById("admin-denied").classList.toggle("hidden", role === "ADMIN");
+    document.getElementById("admin-body").classList.toggle("hidden", role !== "ADMIN");
+
+    loadAllData();
+  }
+
+  function logout() {
+    localStorage.removeItem("sensory_user");
+    location.reload();
+  }
 
   function toggleLoading(show) {
     document.getElementById("loading-bar").classList.toggle("hidden", !show);
@@ -321,21 +373,30 @@
       if (data.status === "ok") {
         state.sessions = data.sessions || [];
         state.scores = data.scores || [];
-        refreshAllViews();
+        state.usersList = data.users || [];
+        syncUserDropdowns();
+        populateOpenSessions();
+        populateAdminLists();
+        populateReportSelect();
+        renderReport();
       }
-    } catch (e) {
-      console.error(e);
-      alert("데이터 불러오기 실패: Apps Script 배포 권한을 확인해 주세요.");
     } finally {
       toggleLoading(false);
     }
   }
 
-  function refreshAllViews() {
-    populateOpenSessions();
-    populateAdminLists();
-    populateReportSelect();
-    renderReport();
+  function syncUserDropdowns() {
+    const panelSel = document.getElementById("input-panel");
+    panelSel.innerHTML = state.usersList.map(u => `<option value="${u.name}">${u.name}</option>`).join("");
+    if (!document.getElementById("proxy-toggle").checked) {
+      panelSel.value = state.user;
+    }
+
+    document.getElementById("adm-panels").innerHTML = state.usersList.map(u => `
+      <label class="flex items-center gap-1 bg-slate-100 px-2.5 py-1.5 rounded">
+        <input type="checkbox" value="${u.name}" ${u.role !== "VIP" ? "checked" : ""}> ${u.name}
+      </label>
+    `).join("");
   }
 
   function switchTab(tab) {
@@ -350,26 +411,6 @@
     if (tab === "report") renderReport();
   }
 
-  function onUserChange() {
-    const [name, role] = document.getElementById("user-select").value.split("|");
-    state.user = name;
-    state.role = role;
-
-    document.getElementById("input-by").value = name;
-    document.getElementById("proxy-box").classList.toggle("hidden", role !== "ADMIN");
-    document.getElementById("proxy-toggle").checked = false;
-
-    const panelSel = document.getElementById("input-panel");
-    panelSel.value = name;
-    panelSel.disabled = true;
-    panelSel.classList.add("bg-slate-100");
-
-    document.getElementById("admin-denied").classList.toggle("hidden", role === "ADMIN");
-    document.getElementById("admin-body").classList.toggle("hidden", role !== "ADMIN");
-
-    refreshAllViews();
-  }
-
   function toggleProxy() {
     const isProxy = document.getElementById("proxy-toggle").checked;
     const panelSel = document.getElementById("input-panel");
@@ -379,7 +420,6 @@
     if (!isProxy) panelSel.value = state.user;
   }
 
-  // 1.0 ~ 5.0 (0.5 단위) 점수 버튼 렌더링
   function renderScoreButtons() {
     const area = document.getElementById("score-buttons-area");
     const vals = [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0];
@@ -391,8 +431,7 @@
         </div>
         <div class="grid grid-cols-9 gap-1">
           ${vals.map(v => `
-            <button type="button" onclick="setScore('${m.key}', ${v})"
-              id="btn-${m.key}-${v}"
+            <button type="button" onclick="setScore('${m.key}', ${v})" id="btn-${m.key}-${v}"
               class="py-2 rounded text-xs font-semibold border tabular-nums ${v === 3.0 ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-700 border-slate-200'}">
               ${v.toFixed(1)}
             </button>
@@ -415,15 +454,12 @@
   function renderChipsAndOffNotes() {
     document.getElementById("chip-area").innerHTML = FLAVORS.map(f => `
       <button type="button" onclick="toggleChip(this, '${f}')"
-        class="px-2.5 py-1.5 rounded-full text-xs border border-slate-300 bg-white text-slate-700">
-        ${f}
-      </button>
+        class="px-2.5 py-1.5 rounded-full text-xs border border-slate-300 bg-white text-slate-700">${f}</button>
     `).join("");
 
     document.getElementById("offnote-area").innerHTML = OFF_NOTES.map(o => `
       <label class="flex items-center gap-1.5 bg-slate-50 border px-2.5 py-1.5 rounded-lg cursor-pointer">
-        <input type="checkbox" value="${o}" onchange="toggleOffNote('${o}', this.checked)">
-        <span>${o}</span>
+        <input type="checkbox" value="${o}" onchange="toggleOffNote('${o}', this.checked)"><span>${o}</span>
       </label>
     `).join("");
   }
@@ -492,7 +528,6 @@
       renderChipsAndOffNotes();
       await loadAllData();
 
-      // 방금 제출한 세션이 전원 완료로 COMPLETED 되었으면 보고서 탭으로 자동 이동
       const updated = state.sessions.find(x => String(x.Session_ID) === String(sid));
       if (updated && updated.Status === "COMPLETED" && !isProxy) {
         document.getElementById("report-session-select").value = sid;
@@ -503,7 +538,6 @@
     }
   }
 
-  // ==================== 관리자 세션 생성 및 목록 ====================
   function populateAdminLists() {
     const completed = state.sessions.filter(s => s.Status === "COMPLETED");
     document.getElementById("adm-control").innerHTML =
@@ -529,32 +563,29 @@
     const code = document.getElementById("adm-code").value.trim();
     const name = document.getElementById("adm-name").value.trim();
     if (!code || !name) return alert("시료 코드와 시료명을 입력하세요.");
-
     const panels = Array.from(document.querySelectorAll("#adm-panels input:checked")).map(el => el.value);
     if (panels.length === 0) return alert("최소 1명 이상의 참여 패널을 배정하세요.");
 
     const today = new Date().toISOString().slice(0, 10);
     const sid = `${today.replace(/-/g, "")}-${String(state.sessions.length + 1).padStart(2, "0")}`;
 
-    const payload = {
-      action: "createSession",
-      Session_ID: sid,
-      Date: today,
-      Track: document.getElementById("adm-track").value,
-      Sample_Code: code,
-      Sample_Name: name,
-      Dilution: document.getElementById("adm-dilution").value,
-      Control_Session_ID: document.getElementById("adm-control").value,
-      Assigned_Panels: panels.join(", "),
-      ABV: document.getElementById("adm-abv").value.trim(),
-      EBC: document.getElementById("adm-ebc").value.trim(),
-      pH: document.getElementById("adm-ph").value.trim(),
-      GC_Summary: document.getElementById("adm-gc").value.trim()
-    };
-
     toggleLoading(true);
     try {
-      await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify(payload) });
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "createSession", Session_ID: sid, Date: today,
+          Track: document.getElementById("adm-track").value,
+          Sample_Code: code, Sample_Name: name,
+          Dilution: document.getElementById("adm-dilution").value,
+          Control_Session_ID: document.getElementById("adm-control").value,
+          Assigned_Panels: panels.join(", "),
+          ABV: document.getElementById("adm-abv").value.trim(),
+          EBC: document.getElementById("adm-ebc").value.trim(),
+          pH: document.getElementById("adm-ph").value.trim(),
+          GC_Summary: document.getElementById("adm-gc").value.trim()
+        })
+      });
       alert(`세션(${sid})이 오픈되었습니다.`);
       await loadAllData();
       switchTab("input");
@@ -571,15 +602,12 @@
     toggleLoading(false);
   }
 
-  // ==================== A4 보고서 생성 (완전 익명 + 대조군 비교) ====================
   function populateReportSelect() {
     const sel = document.getElementById("report-session-select");
-    // 관리자는 전체 세션, 일반 패널은 본인이 배정된 COMPLETED 세션만 열람
     const visible = state.sessions.filter(s => {
       if (state.role === "ADMIN") return true;
       return s.Status === "COMPLETED" && String(s.Assigned_Panels).includes(state.user);
     });
-
     if (visible.length === 0) {
       sel.innerHTML = `<option value="">열람 가능한 완료 보고서가 없습니다</option>`;
       return;
@@ -605,12 +633,9 @@
     const s = state.sessions.find(x => String(x.Session_ID) === String(sid));
     const actionArea = document.getElementById("report-action-area");
 
-    // 인쇄 버튼은 관리자(ADMIN)만 노출
-    if (state.role === "ADMIN") {
-      actionArea.innerHTML = `<button onclick="window.print()" class="bg-slate-900 text-white text-xs font-bold px-3 py-2 rounded-lg">🖨️ A4 인쇄 / PDF 저장</button>`;
-    } else {
-      actionArea.innerHTML = `<span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1.5 rounded-lg font-medium">👁️ 열람 전용 (출력은 관리자 전용)</span>`;
-    }
+    actionArea.innerHTML = state.role === "ADMIN"
+      ? `<button onclick="window.print()" class="bg-slate-900 text-white text-xs font-bold px-3 py-2 rounded-lg">🖨️ A4 인쇄 / PDF 저장</button>`
+      : `<span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1.5 rounded-lg font-medium">👁️ 열람 전용 (출력은 관리자 전용)</span>`;
 
     if (!s) return;
 
@@ -631,7 +656,6 @@
     document.getElementById("th-ctrl").classList.toggle("hidden", !ctrlData);
     document.getElementById("th-diff").classList.toggle("hidden", !ctrlData);
 
-    // 점수 테이블
     document.getElementById("rep-score-tbody").innerHTML = METRICS.map(m => {
       const v = mainData ? mainData.avg[m.key] : 0;
       const cv = ctrlData ? ctrlData.avg[m.key] : 0;
@@ -647,26 +671,20 @@
       `;
     }).join("");
 
-    // 오각형 방사형 차트
     if (state.chartInstance) state.chartInstance.destroy();
     const datasets = [];
     if (ctrlData) {
       datasets.push({
         label: `대조군 (${ctrlSession.Sample_Code})`,
         data: METRICS.map(m => ctrlData.avg[m.key]),
-        borderColor: "#94a3b8",
-        backgroundColor: "rgba(148, 163, 184, 0.15)",
-        borderDash: [5, 5],
-        borderWidth: 2
+        borderColor: "#94a3b8", backgroundColor: "rgba(148, 163, 184, 0.15)", borderDash: [5, 5], borderWidth: 2
       });
     }
     if (mainData) {
       datasets.push({
         label: `평가 시료 (${s.Sample_Code})`,
         data: METRICS.map(m => mainData.avg[m.key]),
-        borderColor: "#d97706",
-        backgroundColor: "rgba(217, 119, 6, 0.25)",
-        borderWidth: 2.5
+        borderColor: "#d97706", backgroundColor: "rgba(217, 119, 6, 0.25)", borderWidth: 2.5
       });
     }
     state.chartInstance = new Chart(document.getElementById("radarChart"), {
@@ -675,7 +693,6 @@
       options: { scales: { r: { min: 0, max: 5, ticks: { stepSize: 1 } } } }
     });
 
-    // 플레이버 빈도 & 결함 집계
     const rows = mainData ? mainData.rows : [];
     const chipCount = {};
     const offList = [];
@@ -695,19 +712,17 @@
       ? `<span class="text-rose-600 font-bold">⚠️ 주의 검출: ${[...new Set(offList)].join(", ")}</span>`
       : `<span class="text-emerald-700 font-medium">✓ 특이 결함(Off-note) 없음</span>`;
 
-    // 완전 익명 통합 코멘트 (순서 셔플 + 실명/점수 완전 배제)
     const comments = rows.map(r => String(r.Comment || "").trim()).filter(Boolean).sort(() => Math.random() - 0.5);
     document.getElementById("rep-comment-header").textContent = `💬 패널 주요 관능 의견 (총 ${rows.length}명 참여 · 완전 익명 통합)`;
     document.getElementById("rep-comments").innerHTML = comments.length
       ? comments.map(c => `<li>${c}</li>`).join("")
       : `<li class="text-slate-400">등록된 한줄평이 없습니다.</li>`;
 
-    // 최종 판정 및 결론 (관리자만 수정 가능)
     const decBox = document.getElementById("rep-decision-box");
     if (state.role === "ADMIN") {
       decBox.innerHTML = `
         <div class="flex flex-col sm:flex-row gap-2">
-          <input type="text" id="rep-dec-input" value="${s.Decision || ''}" placeholder="최종 판정 (예: 추가 숙성 유지 / 출고 승인)" class="border rounded p-2 flex-1">
+          <input type="text" id="rep-dec-input" value="${s.Decision || ''}" placeholder="최종 판정" class="border rounded p-2 flex-1">
           <input type="text" id="rep-con-input" value="${s.Conclusion || ''}" placeholder="종합 결론 코멘트" class="border rounded p-2 flex-[2]">
           <button onclick="saveConclusion('${s.Session_ID}')" class="bg-slate-800 text-white px-3 py-2 rounded font-bold">결론 저장</button>
         </div>
@@ -727,8 +742,7 @@
     await fetch(SCRIPT_URL, {
       method: "POST",
       body: JSON.stringify({
-        action: "updateSession",
-        Session_ID: sid,
+        action: "updateSession", Session_ID: sid,
         Decision: document.getElementById("rep-dec-input").value,
         Conclusion: document.getElementById("rep-con-input").value
       })
